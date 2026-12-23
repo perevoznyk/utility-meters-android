@@ -45,11 +45,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page(val title: String, val icon: Int) {
-    LIST("Readings", R.drawable.ic_list),
-    STATS("Statistics", R.drawable.ic_stats),
-    YEAR("Yearly", R.drawable.ic_year),
-    DATA("Data", R.drawable.ic_data),
+private enum class Page(val title: String, val caption: String, val icon: Int) {
+    LIST("Readings", "Utility meters", R.drawable.ic_list),
+    STATS("Statistics", "Statistics",R.drawable.ic_stats),
+    YEAR("Yearly", "Yearly usage", R.drawable.ic_year),
+    DATA("Data", "Backup and restore", R.drawable.ic_data),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -150,7 +150,7 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(tab.title) },
+                title = { Text(tab.caption) },
                 actions = {
                     if (tab != Page.DATA) {
                         IconButton({ report()?.print(context) }) { Icon(painterResource(R.drawable.ic_print), "Print") }
