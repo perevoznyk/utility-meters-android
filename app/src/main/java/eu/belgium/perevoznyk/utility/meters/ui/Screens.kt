@@ -85,14 +85,16 @@ fun ListScreen(readings: List<Reading>, settings: Settings, listState: LazyListS
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(painterResource(m.icon), m.title, Modifier.size(22.dp), tint = Color(m.argb()))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(fmt(r.values[m]), style = MaterialTheme.typography.titleMedium)
+
                                     changes[r.date to m]?.let { (d, before) ->
                                         Text(
-                                            (if (d > 0) " +" else " ") + fmt(d),
+                                            "  " + fmt(d),
                                             color = Color(diffColor(m, d, before ?: d, settings.warnPercent)),
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = MaterialTheme.typography.titleMedium,
                                         )
                                     }
+                                    Spacer(Modifier.weight(1f))
+                                    Text(fmt(r.values[m]).padEnd(10), Modifier.widthIn(min = 56.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.labelMedium)
                                     if (m in r.replaced) Icon(painterResource(R.drawable.ic_swap), "New meter", Modifier.size(16.dp))
                                 }
                             }
