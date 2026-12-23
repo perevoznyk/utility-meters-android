@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.rememberLazyListState
 import eu.belgium.perevoznyk.utility.meters.core.*
 import eu.belgium.perevoznyk.utility.meters.ui.*
 import java.io.File
@@ -77,6 +78,7 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
         Reminder.schedule(context, settings)
     }
 
+    val listState = rememberLazyListState()
     val edit = editing
     if (edit != null) {
         EditScreen(
@@ -85,6 +87,7 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
             onClose = { editing = null },
             onSave = { old, new ->
                 save(readings.filter { it.date != old?.date && it.date != new.date } + new)
+                if (old == null) listState.requestScrollToItem(0)
                 month = null
                 year = null
                 editing = null
@@ -178,7 +181,7 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             when (tab) {
-                Page.LIST -> ListScreen(readings, settings) { editing = it.date.toString() }
+                Page.LIST -> ListScreen(readings, settings, listState) { editing = it.date.toString() }
                 Page.STATS -> Pager(
                     shownMonth?.format(monthFormat), months.indexOf(shownMonth), months.size,
                     { month = months[it].toString() }, report(),

@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.LazyListState
 import eu.belgium.perevoznyk.utility.meters.*
 import eu.belgium.perevoznyk.utility.meters.core.*
 import eu.belgium.perevoznyk.utility.meters.R
@@ -46,7 +47,7 @@ fun MetersTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun ListScreen(readings: List<Reading>, settings: Settings, onOpen: (Reading) -> Unit) {
+fun ListScreen(readings: List<Reading>, settings: Settings, listState: LazyListState, onOpen: (Reading) -> Unit) {
     if (readings.isEmpty()) {
         Box(Modifier.fillMaxSize(), Alignment.Center) {
             Text("No readings yet.\nAdd one, or restore a backup on the Data tab.", textAlign = TextAlign.Center)
@@ -70,6 +71,7 @@ fun ListScreen(readings: List<Reading>, settings: Settings, onOpen: (Reading) ->
         out
     }
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
