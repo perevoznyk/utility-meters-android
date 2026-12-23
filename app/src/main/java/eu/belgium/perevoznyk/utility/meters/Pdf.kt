@@ -18,7 +18,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 
 /** color 0 = normal text color. */
-data class Cell(val text: String, val color: Int = 0)
+data class Cell(val text: String, val color: Int = 0, val bold: Boolean = false)
 data class Section(val meter: Meter?, val title: String, val color: Int, val header: List<String>, val rows: List<List<Cell>>, val note: String? = null)
 data class Report(val name: String, val title: String, val sections: List<Section>)
 
@@ -53,9 +53,10 @@ fun Report.toPdf(): ByteArray {
     fun line(cells: List<Cell>, paint: Paint) {
         val col = (W - 2 * M) / cells.size
         cells.forEachIndexed { i, cell ->
-            paint.color = if (cell.color == 0) 0xFF1B1B1F.toInt() else cell.color
-            val x = if (i == 0) M + 6 else M + col * (i + 1) - 6 - paint.measureText(cell.text)
-            c.drawText(cell.text, x, y + 12, paint)
+            val p = if (cell.bold) bold else paint
+            p.color = if (cell.color == 0) 0xFF1B1B1F.toInt() else cell.color
+            val x = if (i == 0) M + 6 else M + col * (i + 1) - 6 - p.measureText(cell.text)
+            c.drawText(cell.text, x, y + 12, p)
         }
         y += ROW
     }

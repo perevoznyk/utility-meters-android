@@ -22,13 +22,13 @@ fun Meter.argb(): Int = when (this) {
 
 fun diffColor(m: Meter, value: Double, reference: Double, percent: Int): Int = when {
     abs(value - reference) < 0.05 -> GREY
-    isBig(value, reference, percent) -> PURPLE
+    isBig(value, reference, percent, !m.generation) -> PURPLE
     (value > reference) != m.generation -> RED
     else -> GREEN
 }
 
 private fun diffCell(m: Meter, value: Double, reference: Double?, percent: Int): Cell {
-    if (reference == null) return Cell("–", GREY)
+    if (reference == null || abs(reference) < 0.05) return Cell("–", GREY)
     val d = value - reference
     val arrow = if (abs(d) < 0.05) "=" else if (d > 0) "▲ +" else "▼ −"
     val pct = if (reference != 0.0 && abs(d) >= 0.05) " (${(abs(d) / abs(reference) * 100).roundToInt()}%)" else ""
@@ -60,7 +60,8 @@ fun statsReport(readings: List<Reading>, month: YearMonth, s: Settings): Report 
         val st = monthStats(monthlyUsage(readings, m), month) ?: return@mapNotNull null
         val cur = st.current.value
         fun row(label: String, ref: Double?) =
-            listOf(Cell(label), Cell(fmt(ref)), diffCell(m, cur, ref, s.warnPercent))
+            if (ref != null && abs(ref) < 0.05) null
+            else listOf(Cell(label), Cell(fmt(ref)), diffCell(m, cur, ref, s.warnPercent))
         val start = s.startMonth(m)
         val from = month.minusMonths(Math.floorMod(month.monthValue - start, 12).toLong())
         val soFar = monthlyUsage(readings, m).subMap(from, true, month, true).values
@@ -73,21 +74,22 @@ fun statsReport(readings: List<Reading>, month: YearMonth, s: Settings): Report 
         val monthName = month.format(DateTimeFormatter.ofPattern("MMM"))
         val usual = st.sameMonth?.avg
         val warning = listOfNotNull(
-            if (isBig(cur, usual, s.warnPercent)) "the usual $monthName (${fmt(usual)})" else null,
-            if (isBig(cur, st.lastYear, s.warnPercent)) "last year (${fmt(st.lastYear)})" else null,
+            if (isBig(cur, usual, s.warnPercent, (!m.generation))) "the usual $monthName (${fmt(usual)})" else null,
+            if (isBig(cur, st.lastYear, s.warnPercent, !m.generation)) "last year (${fmt(st.lastYear)})" else null,
         ).takeIf { it.isNotEmpty() }?.joinToString(" and ", "⚠ Unusual: differs strongly from ")
         Section(
             m, "${m.title}: ${fmt(cur)} ${m.unit}" + if (st.current.estimated) " (estimated)" else "",
             m.argb(), listOf("Compared with", "Value", "This month"),
-            listOf(
+            listOfNotNull(
                 row("Previous month", st.previous),
-                row("Same month last year", st.lastYear),
-                row("All records: min", st.all.min),
-                row("All records: average", st.all.avg),
-                row("All records: max", st.all.max),
-                row("$monthName, other years: min", st.sameMonth?.min),
-                row("$monthName, other years: average", usual),
-                row("$monthName, other years: max", st.sameMonth?.max),
+                row("$monthName last year", st.lastYear),
+                row("$monthName: min", st.sameMonth?.min),
+                row("$monthName: average", usual),
+                row("$monthName: max", st.sameMonth?.max),
+                listOf(Cell("All records", bold = true), Cell(""), Cell("")),
+                row("Min", st.all.min),
+                row("Average", st.all.avg),
+                row("Max", st.all.max),
                 periodRow,
             ),
             warning,

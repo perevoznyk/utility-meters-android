@@ -141,6 +141,7 @@ private fun SectionCard(s: Section) {
                             c.text,
                             Modifier.weight(if (i == 0) 1.5f else if (i == 1) 0.8f else 1.3f),
                             color = if (c.color == 0) MaterialTheme.colorScheme.onSurface else Color(c.color),
+                            fontWeight = if (c.bold) FontWeight.Bold else null,
                             textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
                             style = if (row == 0) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
                         )

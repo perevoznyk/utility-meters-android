@@ -49,8 +49,10 @@ fun monthlyUsage(readings: List<Reading>, meter: Meter): TreeMap<YearMonth, Usag
 
 data class Summary(val min: Double, val avg: Double, val max: Double)
 
-fun summary(v: Collection<Double>): Summary? =
-    if (v.isEmpty()) null else Summary(v.min(), v.average(), v.max())
+fun summary(v: Collection<Double>): Summary? {
+    val used = v.filter { abs(it) >= 0.05 }
+    return if (used.isEmpty()) null else Summary(used.min(), used.average(), used.max())
+}
 
 data class MonthStats(
     val current: Usage,
@@ -66,14 +68,20 @@ fun monthStats(usage: Map<YearMonth, Usage>, month: YearMonth): MonthStats? {
         cur,
         usage[month.minusMonths(1)]?.value,
         usage[month.minusYears(1)]?.value,
-        summary(usage.values.map { it.value })!!,
+        summary(usage.values.map { it.value }) ?: Summary(0.0, 0.0, 0.0),
         summary(usage.values.filter { it.month.monthValue == month.monthValue && it.month != month }.map { it.value }),
     )
 }
 
 /** Big = beyond the threshold percentage and at least 2 units, so tiny meters do not cry wolf. */
-fun isBig(current: Double, reference: Double?, percent: Int): Boolean {
+fun isBig(current: Double, reference: Double?, percent: Int, bigOnly: Boolean = true): Boolean {
     if (reference == null) return false
+    if (reference == 0.0) return false //reference is zero, do not compare
+    if (bigOnly) {
+        if (current < reference) return false //do not care if less than
+    } else {
+        if (reference < current) return false
+    }
     val diff = abs(current - reference)
     return diff >= 2 && diff > abs(reference) * percent / 100.0
 }
@@ -105,7 +113,7 @@ fun yearStats(readings: List<Reading>, meter: Meter, year: Int, startMonth: Int)
         end = inYear.lastOrNull()?.values?.get(meter),
         total = mine.sumOf { it.value },
         months = mine.size,
-        monthly = summary(mine.map { it.value })!!,
+        monthly = summary(mine.map { it.value }) ?: Summary(0.0, 0.0, 0.0),
         previousTotal = before?.sum(),
         partial = partial,
         replaced = inYear.any { meter in it.replaced },
