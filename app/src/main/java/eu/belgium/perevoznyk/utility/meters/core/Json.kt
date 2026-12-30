@@ -25,6 +25,7 @@ object Backup {
             .put("reminderHour", s.reminderHour).put("reminderMinute", s.reminderMinute)
             .put("warnPercent", s.warnPercent).put("startElectricity", s.startElectricity).put("startGas", s.startGas)
             .put("startWater", s.startWater).put("gasKwhPerM3", s.gasKwhPerM3)
+            .put("usageFirst", s.usageFirst)
         return JSONObject().put("app", "utility-meters").put("version", 1)
             .put("settings", set).put("readings", arr).toString(1)
     }
@@ -55,6 +56,7 @@ object Backup {
             s.optInt("startGas", d.startGas).coerceIn(1, 12),
             s.optInt("startWater", d.startWater).coerceIn(1, 12),
             s.optDouble("gasKwhPerM3", d.gasKwhPerM3).coerceIn(8.0, 14.0),
+            s.optBoolean("usageFirst", d.usageFirst),
         )
     }
 }

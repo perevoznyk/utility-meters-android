@@ -34,6 +34,8 @@ data class Settings(
     val startGas: Int = 3,
     val startWater: Int = 10,
     val gasKwhPerM3: Double = 11.42,
+    // Readings list: true shows usage large and the reading small.
+    val usageFirst: Boolean = false,
 ) {
     fun startMonth(m: Meter): Int = when (m) {
         Meter.GAS -> startGas

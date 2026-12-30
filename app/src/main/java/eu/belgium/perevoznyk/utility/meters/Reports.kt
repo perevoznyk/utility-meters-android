@@ -55,6 +55,59 @@ fun listReport(readings: List<Reading>) = Report(
     ),
 )
 
+/** Same table as the readings report, but with the usage since the previous reading. */
+fun usageReport(readings: List<Reading>): Report {
+    val sorted = readings.sortedBy { it.date }
+    val usage = Meter.entries.associateWith { m ->
+        var prev: Double? = null
+        sorted.map { r ->
+            r.values[m]?.let { v -> delta(prev, v, r.replaced[m]).also { prev = v } }
+        }
+    }
+    val rows = sorted.mapIndexed { i, r ->
+        listOf(Cell(r.date.toString())) + Meter.entries.map { m ->
+            Cell(fmt(usage.getValue(m)[i]) + if (m in r.replaced) " *" else "")
+        }
+    }.asReversed()
+    return Report(
+        "meter-usage.pdf", "Usage between readings",
+        listOf(
+            Section(
+                null, "Usage since the previous reading", 0xFF00677D.toInt(),
+                listOf("Date", "Day", "Night", "Solar", "Inject.", "Gas", "Water"), rows, "* new meter installed",
+            ),
+        ),
+    )
+}
+
+/** Every bill period of every meter, newest first. */
+fun allYearsReport(readings: List<Reading>, s: Settings): Report {
+    fun years(m: Meter) = monthlyUsage(readings, m).keys.map { yearOf(it, s.startMonth(m)) }.distinct().sortedDescending()
+    fun label(year: Int, start: Int) = if (start == 1) "$year" else "$year/%02d".format((year + 1) % 100)
+    val sections = Meter.entries.mapNotNull { m ->
+        val start = s.startMonth(m)
+        val rows = years(m).mapNotNull { year ->
+            val y = yearStats(readings, m, year, start) ?: return@mapNotNull null
+            listOfNotNull(
+                Cell(label(year, start) + if (y.partial) " *" else ""),
+                Cell(fmt(y.total), bold = true),
+                diffCell(m, y.total, y.previousTotal, s.warnPercent),
+                Cell(fmt(y.monthly.min)), Cell(fmt(y.monthly.avg)), Cell(fmt(y.monthly.max)),
+                Cell(fmt(y.end)),
+                if (m == Meter.GAS) Cell(fmt(Math.rint(y.total * s.gasKwhPerM3))) else null,
+            )
+        }
+        if (rows.isEmpty()) return@mapNotNull null
+        Section(
+            m, "${m.title} (${m.unit}), periods from ${java.time.Month.of(start).name.lowercase().replaceFirstChar { it.uppercase() }}",
+            m.argb(),
+            listOfNotNull("Period", "Total", "Change", "Min/month", "Average", "Max/month", "End", if (m == Meter.GAS) "kWh" else null),
+            rows, "* incomplete period, compared with the same months",
+        )
+    }
+    return Report("all-periods.pdf", "Yearly totals, all years", sections)
+}
+
 fun statsReport(readings: List<Reading>, month: YearMonth, s: Settings): Report {
     val sections = Meter.entries.mapNotNull { m ->
         val st = monthStats(monthlyUsage(readings, m), month) ?: return@mapNotNull null

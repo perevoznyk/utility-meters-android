@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -21,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.rememberLazyListState
 import eu.belgium.perevoznyk.utility.meters.core.*
 import eu.belgium.perevoznyk.utility.meters.ui.*
 import java.io.File
@@ -46,11 +46,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page(val title: String, val caption: String, val icon: Int) {
-    LIST("Readings", "Utility meters", R.drawable.ic_list),
-    STATS("Statistics", "Statistics",R.drawable.ic_stats),
-    YEAR("Yearly", "Yearly usage", R.drawable.ic_year),
-    DATA("Data", "Backup and restore", R.drawable.ic_data),
+private enum class Page(val title: String, val icon: Int) {
+    LIST("Readings", R.drawable.ic_list),
+    STATS("Statistics", R.drawable.ic_stats),
+    YEAR("Yearly", R.drawable.ic_year),
+    DATA("Data", R.drawable.ic_data),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,7 +78,9 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
         Reminder.schedule(context, settings)
     }
 
+    // Declared before the edit screen returns early, so the scroll position survives it.
     val listState = rememberLazyListState()
+
     val edit = editing
     if (edit != null) {
         EditScreen(
@@ -87,7 +89,7 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
             onClose = { editing = null },
             onSave = { old, new ->
                 save(readings.filter { it.date != old?.date && it.date != new.date } + new)
-                if (old == null) listState.requestScrollToItem(0)
+                if (old == null) listState.requestScrollToItem(0)   // show the new reading
                 month = null
                 year = null
                 editing = null
@@ -112,6 +114,13 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
         Page.STATS -> shownMonth?.let { statsReport(readings, it, settings) }
         Page.YEAR -> shownYear?.let { yearReport(readings, it, settings) }
         Page.DATA -> null
+    }
+
+    // What the print and PDF buttons offer on each tab.
+    fun choices(): List<Pair<String, () -> Report?>> = when (tab) {
+        Page.LIST -> listOf("Readings" to { report() }, "Usage" to { usageReport(readings) })
+        Page.YEAR -> listOf("This period" to { report() }, "All years" to { allYearsReport(readings, settings) })
+        else -> listOf(tab.title to { report() })
     }
 
     // The export is staged in the cache, so it survives the activity being recreated under the file picker.
@@ -153,13 +162,13 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(tab.caption) },
+                title = { Text(tab.title) },
                 actions = {
                     if (tab != Page.DATA) {
-                        IconButton({ report()?.print(context) }) { Icon(painterResource(R.drawable.ic_print), "Print") }
-                        IconButton({
-                            report()?.let { staged.writeBytes(it.toPdf()); savePdf.launch(it.name) }
-                        }) { Icon(painterResource(R.drawable.ic_pdf), "Save as PDF") }
+                        ReportButton(R.drawable.ic_print, "Print", choices()) { it.print(context) }
+                        ReportButton(R.drawable.ic_pdf, "Save as PDF", choices()) {
+                            staged.writeBytes(it.toPdf()); savePdf.launch(it.name)
+                        }
                     }
                 },
             )
@@ -181,7 +190,7 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             when (tab) {
-                Page.LIST -> ListScreen(readings, settings, listState) { editing = it.date.toString() }
+                Page.LIST -> ListScreen(readings, settings, listState, { save(s = settings.copy(usageFirst = it)) }) { editing = it.date.toString() }
                 Page.STATS -> Pager(
                     shownMonth?.format(monthFormat), months.indexOf(shownMonth), months.size,
                     { month = months[it].toString() }, report(),
@@ -238,6 +247,22 @@ private fun App(store: Store, initial: List<Reading>, initialSettings: Settings)
                         save(s = settings.copy(gasKwhPerM3 = v.coerceIn(8.0, 14.0)))
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Acts at once when there is one report, otherwise asks which one. */
+@Composable
+private fun ReportButton(icon: Int, label: String, choices: List<Pair<String, () -> Report?>>, action: (Report) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({
+            if (choices.size == 1) choices[0].second()?.let(action) else open = true
+        }) { Icon(painterResource(icon), label) }
+        DropdownMenu(open, { open = false }) {
+            choices.forEach { (name, make) ->
+                DropdownMenuItem(text = { Text("$label: $name") }, onClick = { open = false; make()?.let(action) })
             }
         }
     }

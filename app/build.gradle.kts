@@ -15,8 +15,8 @@ android {
         applicationId = "eu.belgium.perevoznyk.utility.meters"
         minSdk = 33          // Android 13
         targetSdk = 37       // Android 17
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 6
+        versionName = "1.5"
     }
     buildTypes {
         release {

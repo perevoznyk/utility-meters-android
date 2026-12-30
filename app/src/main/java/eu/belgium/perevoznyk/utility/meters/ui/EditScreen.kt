@@ -184,7 +184,7 @@ fun EditScreen(
                             imeAction = if (m == Meter.entries.last()) ImeAction.Done else ImeAction.Next,
                         ),
                         supportingText = if (v != null && p != null && !swapped.getValue(m).value) {
-                            { Text((if (v >= p) "+" else "") + fmt(v - p) + " " + m.unit) }
+                            { Text(fmt(v - p) + " " + m.unit) }
                         } else null,
                     )
                 }
